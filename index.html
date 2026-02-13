@@ -103,10 +103,9 @@ canvas { display:block; position:fixed; left:0; top:0; z-index:0; }
 <canvas id="starfield"></canvas>
 
 <div id="loveTimer" aria-hidden="false">
-  <span class="label">------------------------------------------------</span>
+  <span class="label">-----------------------------------------------</span>
   <span id="timerValue" class="value">—</span>
 </div>
-
 
 
 <div id="valentineOverlay" aria-hidden="true">
@@ -159,9 +158,39 @@ function updateStars(){
     if(Math.random() > 0.99) starArray[i].opacity = Math.random();
   }
 }
-function drawTextWithLineBreaks(lines, x, y, fontSize, lineHeight){
-  lines.forEach((line,i)=> ctx.fillText(line, x, y + i*(fontSize+lineHeight)));
+
+function wrapText(text, maxWidth) {
+  if (!text) return [''];
+  const words = text.split(' ');
+  const lines = [];
+  let current = '';
+  for (let w of words) {
+    const test = current ? current + ' ' + w : w;
+    const width = ctx.measureText(test).width;
+    if (width <= maxWidth || current === '') {
+      current = test;
+    } else {
+      lines.push(current);
+      current = w;
+    }
+  }
+  if (current) lines.push(current);
+  return lines;
 }
+function drawWrappedText(textOrLines, x, y, fontSize, lineHeight, maxWidth) {
+  let lines = [];
+  if (Array.isArray(textOrLines)) {
+    textOrLines.forEach(t => lines.push(...wrapText(t, maxWidth)));
+  } else {
+    lines = wrapText(textOrLines, maxWidth);
+  }
+  const totalHeight = lines.length * (fontSize + lineHeight);
+  let startY = y - (totalHeight / 2) + fontSize;
+  for (let i = 0; i < lines.length; i++) {
+    ctx.fillText(lines[i], x, startY + i * (fontSize + lineHeight));
+  }
+}
+
 function drawTextSequence(){
   const fontSize = Math.min(42, Math.max(28, Math.floor(window.innerWidth / 18)));
   const lineHeight = Math.max(8, Math.round(fontSize * 0.28));
@@ -169,55 +198,55 @@ function drawTextSequence(){
   ctx.textAlign = "center";
   ctx.shadowColor = "rgba(5,5,255,1)";
   ctx.shadowBlur = 10;
+  const maxTextWidth = Math.max(220, canvas.width * 0.9); 
   const textColorRGB = "90, 81, 180";
+
   if(frameNumber < 300){
     ctx.fillStyle = `rgba(${textColorRGB},${opacity})`;
-    ctx.fillText("It's been over a year since my life began to glow.", canvas.width/2, canvas.height/2);
+    drawWrappedText("It's been over a year since my life began to glow.", canvas.width/2, canvas.height/2, fontSize, lineHeight, maxTextWidth);
     opacity += 0.01;
   } else if(frameNumber < 600){
     ctx.fillStyle = `rgba(${textColorRGB},${opacity})`;
-    ctx.fillText("It's been over a year since my life began to glow.", canvas.width/2, canvas.height/2);
+    drawWrappedText("It's been over a year since my life began to glow.", canvas.width/2, canvas.height/2, fontSize, lineHeight, maxTextWidth);
     opacity -= 0.01;
   } else if(frameNumber < 900){
     ctx.fillStyle = `rgba(${textColorRGB},${opacity})`;
     if (window.innerWidth < 600) {
-      drawTextWithLineBreaks(["And every day we grow closer,", "I love you more."], canvas.width/2, canvas.height/2, fontSize, lineHeight);
+      drawWrappedText(["And every day we grow closer,", "I love you more."], canvas.width/2, canvas.height/2, fontSize, lineHeight, maxTextWidth);
     } else {
-      ctx.fillText("And every day we grow closer, I love you more.", canvas.width/2, canvas.height/2);
+      drawWrappedText("And every day we grow closer, I love you more.", canvas.width/2, canvas.height/2, fontSize, lineHeight, maxTextWidth);
     }
     opacity += 0.01;
   } else if(frameNumber < 1200){
     ctx.fillStyle = `rgba(${textColorRGB},${opacity})`;
     if (window.innerWidth < 600) {
-      drawTextWithLineBreaks(["And every day we grow closer,", "I love you more."], canvas.width/2, canvas.height/2, fontSize, lineHeight);
+      drawWrappedText(["And every day we grow closer,", "I love you more."], canvas.width/2, canvas.height/2, fontSize, lineHeight, maxTextWidth);
     } else {
-      ctx.fillText("And every day we grow closer, I love you more.", canvas.width/2, canvas.height/2);
+      drawWrappedText("And every day we grow closer, I love you more.", canvas.width/2, canvas.height/2, fontSize, lineHeight, maxTextWidth);
     }
     opacity -= 0.01;
   } else if(frameNumber < 1500){
     ctx.fillStyle = `rgba(${textColorRGB},${opacity})`;
-    ctx.fillText("Time is ticking and soon we'll be engaged and then married.⏳", canvas.width/2, canvas.height/2);
+    drawWrappedText("Time is ticking and soon we'll be engaged and then married.", canvas.width/2, canvas.height/2, fontSize, lineHeight, maxTextWidth);
     opacity += 0.01;
   } else if(frameNumber < 1800){
     ctx.fillStyle = `rgba(${textColorRGB},${opacity})`;
-    ctx.fillText("Time is ticking and soon we'll be engaged and then married.⏳", canvas.width/2, canvas.height/2);
+    drawWrappedText("Time is ticking and soon we'll be engaged and then married.", canvas.width/2, canvas.height/2, fontSize, lineHeight, maxTextWidth);
     opacity -= 0.01;
   } else {
     ctx.fillStyle = `rgba(${textColorRGB},${opacity})`;
-    if (window.innerWidth < 600) {
-      drawTextWithLineBreaks(["I love you Meeka"], canvas.width/2, canvas.height/2, fontSize, lineHeight);
-    } else {
-      ctx.fillText("I love you Meeka", canvas.width/2, canvas.height/2);
-    }
+    drawWrappedText("I love you Meeka", canvas.width/2, canvas.height/2, fontSize, lineHeight, maxTextWidth);
     opacity = Math.min(1, opacity + 0.01);
     if (frameNumber >= 2200) {
       ctx.fillStyle = `rgba(200,230,255,${secondOpacity})`;
+      drawWrappedText("Happy Valentine's Day <3", canvas.width/2, (canvas.height/2 + fontSize + 18), Math.round(fontSize*0.9), lineHeight, maxTextWidth);
       secondOpacity = Math.min(1, secondOpacity + 0.01);
     }
   }
   ctx.shadowColor = "transparent";
   ctx.shadowBlur = 0;
 }
+
 let rafId = null;
 let overlayShown = false;
 function draw(){
@@ -233,6 +262,7 @@ function draw(){
   rafId = window.requestAnimationFrame(draw);
 }
 rafId = window.requestAnimationFrame(draw);
+
 const overlay = document.getElementById('valentineOverlay');
 const yesBtn = document.getElementById('yesBtn');
 const noBtn = document.getElementById('noBtn');
