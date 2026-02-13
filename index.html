@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Valentine</title>
+<style>
+html,body { margin:0; height:100%; background:#000; overflow:hidden; font-family: "Comic Sans MS", ComicSans, sans-serif; }
+canvas { display:block; position:fixed; left:0; top:0; z-index:0; }
+#loveTimer {
+  position: fixed;
+  right: 18px;
+  top: 18px;
+  z-index: 11000;
+  background: rgba(0,0,10,0.45);
+  color: #ffd6e0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 18px;
+  line-height: 1.1;
+  text-align: right;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+  backdrop-filter: blur(4px);
+  min-width: 210px;
+}
+#loveTimer .label { display:block; font-weight:600; color:#e8d6ff; font-size:13px; opacity:0.95; }
+#loveTimer .value { display:block; font-size:16px; margin-top:4px; color:#fff; }
+#valentineOverlay {
+  display: none;
+  position: fixed;
+  left: 0; top: 0;
+  width: 100vw; height: 100vh;
+  z-index: 9999;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, rgba(0,0,10,0.85), rgba(6,0,20,0.95));
+  color: rgb(255, 255, 255);
+}
+.valentine-card {
+  width: min(820px, 94vw);
+  padding: 22px;
+  border-radius: 14px;
+  text-align: center;
+  background: rgba(0,0,0,0.35);
+  box-shadow: 0 16px 60px rgba(0,0,0,0.6);
+  position: relative;
+}
+.valentine-card img {
+  max-width: 340px; width: 62vw; height: auto; max-height: 340px;
+  border-radius: 10px; display:block; margin: 0 auto 14px;
+}
+.valentine-card h2 { margin:6px 0; font-size: clamp(18px, 3vw, 30px); color:#ffd6e0; }
+.valentine-card p { margin: 6px 0 12px; color: #f4dfff; font-size: clamp(16px, 2.2vw, 18px); }
+.valentine-actions { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin-top:10px; }
+.valentine-actions button {
+  padding: 12px 20px; border-radius: 12px; border: none; font-size: 16px;
+  cursor: pointer; user-select:none;
+}
+#yesBtn {
+  background: #ff4d88;
+  color: white;
+  z-index: 10001;
+  position: relative;
+  transition: width .18s ease, font-size .18s ease, padding .18s ease;
+  white-space:nowrap;
+}
+#noBtn {
+  background: white; color: #222; z-index: 10002; position: fixed; border-radius: 12px;
+  padding: 12px 20px; min-width: 64px; text-align:center;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+  transition: left .08s linear, top .08s linear;
+  touch-action: manipulation;
+}
+.visually-hidden { position: absolute !important; height: 1px; width: 1px; overflow:hidden; clip: rect(1px, 1px, 1px, 1px); white-space: nowrap; }
+@media (max-width:480px) {
+  .valentine-card img { width: 80vw; }
+  .valentine-actions button { font-size:18px; padding:12px 22px; }
+  #noBtn { padding: 14px 22px; min-width: 72px; }
+  #loveTimer { right: 10px; top: 10px; font-size: 15px; min-width: 180px; padding: 8px 10px; }
+}
+#musicToggle {
+  position: fixed;
+  top: 14px;
+  left: 14px;
+  z-index: 12000;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 12px;
+  padding: 10px;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#musicToggle svg { width:22px; height:22px; fill:#ffffff; stroke:none; opacity:1; display:block; }
+#musicToggle:hover { background: rgba(255,255,255,0.22); }
+
+</style>
+</head>
+<body>
+
+<canvas id="starfield"></canvas>
+
+<div id="loveTimer" aria-hidden="false">
+  <span class="label">------------------------------------------------</span>
+  <span id="timerValue" class="value">—</span>
+</div>
+
+
+
+<div id="valentineOverlay" aria-hidden="true">
+  <div class="valentine-card" role="dialog" aria-labelledby="valTitle" aria-describedby="valDesc">
+    <img id="valImage" src="cat.webp" alt="A special picture" />
+    <h2 id="valTitle">Happy Valentine's Day ❤️</h2>
+    <p id="valDesc">Will you be my Valentine?</p>
+    <div class="valentine-actions" aria-hidden="true">
+      <button id="yesBtn" aria-label="Yes, I will">Yes</button>
+      <button id="noBtn" aria-label="No, sorry">No</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('starfield');
+const ctx = canvas.getContext('2d');
+function resizeCanvas(){ canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+const starsCount = 500;
+const colorrange = [0,60,240];
+const starArray = [];
+function randInt(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+for(let i=0;i<starsCount;i++){
+  starArray.push({
+    x: Math.random()*canvas.width,
+    y: Math.random()*canvas.height,
+    radius: Math.random()*1.2,
+    hue: colorrange[randInt(0,colorrange.length-1)],
+    sat: randInt(50,100),
+    opacity: Math.random()
+  });
+}
+let frameNumber = 0;
+let opacity = 0;
+let secondOpacity = 0;
+let thirdOpacity = 0;
+function drawStars(){
+  for(let i=0;i<starsCount;i++){
+    const s = starArray[i];
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.radius, 0, Math.PI*2);
+    ctx.fillStyle = `hsla(${s.hue}, ${s.sat}%, 88%, ${s.opacity})`;
+    ctx.fill();
+  }
+}
+function updateStars(){
+  for(let i=0;i<starsCount;i++){
+    if(Math.random() > 0.99) starArray[i].opacity = Math.random();
+  }
+}
+function drawTextWithLineBreaks(lines, x, y, fontSize, lineHeight){
+  lines.forEach((line,i)=> ctx.fillText(line, x, y + i*(fontSize+lineHeight)));
+}
+function drawTextSequence(){
+  const fontSize = Math.min(42, Math.max(28, Math.floor(window.innerWidth / 18)));
+  const lineHeight = Math.max(8, Math.round(fontSize * 0.28));
+  ctx.font = fontSize + "px Comic Sans MS";
+  ctx.textAlign = "center";
+  ctx.shadowColor = "rgba(5,5,255,1)";
+  ctx.shadowBlur = 10;
+  const textColorRGB = "90, 81, 180";
+  if(frameNumber < 300){
+    ctx.fillStyle = `rgba(${textColorRGB},${opacity})`;
+    ctx.fillText("It's been over a year since my life began to glow.", canvas.width/2, canvas.height/2);
+    opacity += 0.01;
+  } else if(frameNumber < 600){
+    ctx.fillStyle = `rgba(${textColorRGB},${opacity})`;
+    ctx.fillText("It's been over a year since my life began to glow.", canvas.width/2, canvas.height/2);
+    opacity -= 0.01;
+  } else if(frameNumber < 900){
+    ctx.fillStyle = `rgba(${textColorRGB},${opacity})`;
+    if (window.innerWidth < 600) {
+      drawTextWithLineBreaks(["And every day we grow closer,", "I love you more."], canvas.width/2, canvas.height/2, fontSize, lineHeight);
+    } else {
+      ctx.fillText("And every day we grow closer, I love you more.", canvas.width/2, canvas.height/2);
+    }
+    opacity += 0.01;
+  } else if(frameNumber < 1200){
+    ctx.fillStyle = `rgba(${textColorRGB},${opacity})`;
+    if (window.innerWidth < 600) {
+      drawTextWithLineBreaks(["And every day we grow closer,", "I love you more."], canvas.width/2, canvas.height/2, fontSize, lineHeight);
+    } else {
+      ctx.fillText("And every day we grow closer, I love you more.", canvas.width/2, canvas.height/2);
+    }
+    opacity -= 0.01;
+  } else if(frameNumber < 1500){
+    ctx.fillStyle = `rgba(${textColorRGB},${opacity})`;
+    ctx.fillText("Time is ticking and soon we'll be engaged and then married.⏳", canvas.width/2, canvas.height/2);
+    opacity += 0.01;
+  } else if(frameNumber < 1800){
+    ctx.fillStyle = `rgba(${textColorRGB},${opacity})`;
+    ctx.fillText("Time is ticking and soon we'll be engaged and then married.⏳", canvas.width/2, canvas.height/2);
+    opacity -= 0.01;
+  } else {
+    ctx.fillStyle = `rgba(${textColorRGB},${opacity})`;
+    if (window.innerWidth < 600) {
+      drawTextWithLineBreaks(["I love you Meeka"], canvas.width/2, canvas.height/2, fontSize, lineHeight);
+    } else {
+      ctx.fillText("I love you Meeka", canvas.width/2, canvas.height/2);
+    }
+    opacity = Math.min(1, opacity + 0.01);
+    if (frameNumber >= 2200) {
+      ctx.fillStyle = `rgba(200,230,255,${secondOpacity})`;
+      secondOpacity = Math.min(1, secondOpacity + 0.01);
+    }
+  }
+  ctx.shadowColor = "transparent";
+  ctx.shadowBlur = 0;
+}
+let rafId = null;
+let overlayShown = false;
+function draw(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  drawStars();
+  updateStars();
+  drawTextSequence();
+  if (!overlayShown && (frameNumber >= 2600 || secondOpacity > 0.25)) {
+    showFinalPage();
+    return;
+  }
+  if (frameNumber < 99999) frameNumber++;
+  rafId = window.requestAnimationFrame(draw);
+}
+rafId = window.requestAnimationFrame(draw);
+const overlay = document.getElementById('valentineOverlay');
+const yesBtn = document.getElementById('yesBtn');
+const noBtn = document.getElementById('noBtn');
+let movementDirection = 'right';
+let moveFrameCounter = 0;
+let movementTickRate = 6;
+let noButtonMoving = false;
+const PROXIMITY_THRESHOLD = 120;
+const STOP_THRESHOLD = PROXIMITY_THRESHOLD + 50;
+let noClickCount = 0;
+const noLabels = ["Woman","WOMAN","MEEKA NO","MEEKA NOOOOO","YA WLEYA","BOSSY 3AL ZORAR EL TANY"];
+let yesInitialWidth = null;
+let yesInitialFontSize = null;
+let yesGrowthStep = null;
+let yesMaxWidth = null;
+function showFinalPage(){
+  if (overlayShown) return;
+  overlayShown = true;
+  if (rafId) cancelAnimationFrame(rafId);
+  canvas.style.display = 'none';
+  overlay.style.display = 'flex';
+  overlay.setAttribute('aria-hidden', 'false');
+  requestAnimationFrame(() => {
+    setupYesGrowthMetrics();
+    placeNoBesideYes();
+  });
+  document.addEventListener('mousemove', proximityHandler);
+  document.addEventListener('touchstart', touchStartHandler, {passive:true});
+  noBtn.addEventListener('focus', () => {
+    startNoButtonMovement();
+    setTimeout(stopNoButtonMovement, 1200);
+  });
+}
+function setupYesGrowthMetrics(){
+  const yesRect = yesBtn.getBoundingClientRect();
+  yesInitialWidth = yesRect.width || 100;
+  yesInitialFontSize = parseFloat(window.getComputedStyle(yesBtn).fontSize) || 16;
+  yesGrowthStep = Math.max(40, Math.round(yesInitialWidth * 0.5));
+  const card = document.querySelector('.valentine-card');
+  const cardWidth = card ? card.clientWidth : window.innerWidth;
+  yesMaxWidth = Math.min(Math.round(window.innerWidth * 0.25), Math.round(cardWidth * 0.9));
+  yesMaxWidth = Math.max(yesInitialWidth, yesMaxWidth);
+}
+function placeNoBesideYes(){
+  noBtn.style.position = 'fixed';
+  noBtn.style.zIndex = 10002;
+  const yesRect = yesBtn.getBoundingClientRect();
+  const noRect = noBtn.getBoundingClientRect();
+  const gap = 8;
+  let x = Math.round(yesRect.right + gap);
+  let y = Math.round(yesRect.top + (yesRect.height - noRect.height)/2);
+  const pad = 8;
+  const rightmost = Math.max(pad, window.innerWidth - noRect.width - pad);
+  const leftmost = pad;
+  if (x > rightmost) {
+    x = Math.round(yesRect.left - noRect.width - gap);
+    if (x < leftmost) {
+      x = leftmost;
+    }
+  }
+  const topmost = pad;
+  const bottommost = Math.max(pad, window.innerHeight - noRect.height - pad);
+  if (y < topmost) y = topmost;
+  if (y > bottommost) y = bottommost;
+  noBtn.style.left = x + 'px';
+  noBtn.style.top = y + 'px';
+  movementDirection = (x <= (window.innerWidth/2)) ? 'right' : 'left';
+}
+function startNoButtonMovement(){
+  if (noButtonMoving) return;
+  noButtonMoving = true;
+  moveFrameCounter = 0;
+  window.requestAnimationFrame(noButtonMovementLoop);
+}
+function stopNoButtonMovement(){
+  noButtonMoving = false;
+}
+function noButtonMovementLoop(){
+  if (!noButtonMoving) return;
+  moveFrameCounter++;
+  if (moveFrameCounter >= movementTickRate) {
+    moveFrameCounter = 0;
+    moveNoButtonStep();
+  }
+  requestAnimationFrame(noButtonMovementLoop);
+}
+function moveNoButtonStep(){
+  const rect = noBtn.getBoundingClientRect();
+  const btnW = rect.width;
+  const btnH = rect.height;
+  const step = Math.max(3, Math.round(btnH));
+  const pad = 8;
+  const leftmost = pad;
+  const rightmost = Math.max(pad, window.innerWidth - btnW - pad);
+  const topmost = pad;
+  const bottommost = Math.max(pad, window.innerHeight - btnH - pad);
+  let x = rect.left;
+  let y = rect.top;
+  if (movementDirection === 'right') {
+    x += step;
+    if (x >= rightmost) {
+      x = rightmost;
+      movementDirection = 'up';
+    }
+  } else if (movementDirection === 'up') {
+    y -= step;
+    if (y <= topmost) {
+      y = topmost;
+      movementDirection = 'left';
+    }
+  } else if (movementDirection === 'left') {
+    x -= step;
+    if (x <= leftmost) {
+      x = leftmost;
+      movementDirection = 'down';
+    }
+  } else if (movementDirection === 'down') {
+    y += step;
+    if (y >= bottommost) {
+      y = bottommost;
+      movementDirection = 'right';
+    }
+  }
+  noBtn.style.left = Math.round(x) + 'px';
+  noBtn.style.top = Math.round(y) + 'px';
+}
+function proximityHandler(e){
+  if (!overlayShown) return;
+  const px = e.clientX;
+  const py = e.clientY;
+  const rect = noBtn.getBoundingClientRect();
+  const cx = rect.left + rect.width/2;
+  const cy = rect.top + rect.height/2;
+  const dx = px - cx;
+  const dy = py - cy;
+  const dist = Math.sqrt(dx*dx + dy*dy);
+  if (dist <= PROXIMITY_THRESHOLD) {
+    startNoButtonMovement();
+  } else if (dist >= STOP_THRESHOLD) {
+    stopNoButtonMovement();
+  }
+}
+function touchStartHandler(e){
+  if (!overlayShown) return;
+  const t = e.touches && e.touches[0];
+  const px = t ? t.clientX : (e.clientX || 0);
+  const py = t ? t.clientY : (e.clientY || 0);
+  const rect = noBtn.getBoundingClientRect();
+  const cx = rect.left + rect.width/2;
+  const cy = rect.top + rect.height/2;
+  const dx = px - cx;
+  const dy = py - cy;
+  const dist = Math.sqrt(dx*dx + dy*dy);
+  if (dist <= PROXIMITY_THRESHOLD) {
+    advanceNoLabelAndNudge();
+  }
+}
+noBtn.addEventListener('click', (e) => {
+  e.preventDefault();
+  advanceNoLabelAndNudge();
+});
+function advanceNoLabelAndNudge(){
+  noClickCount++;
+  const idx = Math.min(noClickCount - 1, noLabels.length - 1);
+  noBtn.textContent = noLabels[idx];
+  noBtn.setAttribute('aria-label', noLabels[idx]);
+  moveNoButtonStep();
+  if (Math.random() < 0.14) {
+    const dirs = ['right','up','left','down'];
+    movementDirection = dirs[Math.floor(Math.random()*dirs.length)];
+  }
+  growYesButton();
+}
+function growYesButton(){
+  if (!yesInitialWidth) setupYesGrowthMetrics();
+  const rect = yesBtn.getBoundingClientRect();
+  let currentWidth = rect.width || yesInitialWidth;
+  const nextWidth = Math.min(currentWidth + yesGrowthStep, yesMaxWidth);
+  const scale = nextWidth / yesInitialWidth;
+  yesBtn.style.width = Math.round(nextWidth) + 'px';
+  const newFontSize = Math.min(24, Math.max(14, yesInitialFontSize * scale));
+  yesBtn.style.fontSize = newFontSize + 'px';
+  const basePaddingY = 12;
+  const newPaddingY = Math.min(24, Math.max(basePaddingY, Math.round(basePaddingY * scale)));
+  yesBtn.style.padding = `${newPaddingY}px ${Math.round(20 * scale)}px`;
+}
+yesBtn.addEventListener('click', () => {
+  window.location.href = 'yes.html';
+});
+window.addEventListener('resize', () => {
+  if (!overlayShown) return;
+  setupYesGrowthMetrics();
+  const curYesRect = yesBtn.getBoundingClientRect();
+  if (curYesRect.width > yesMaxWidth) {
+    yesBtn.style.width = yesMaxWidth + 'px';
+    yesBtn.style.fontSize = Math.min(24, Math.max(14, yesInitialFontSize * (yesMaxWidth / yesInitialWidth))) + 'px';
+  }
+  const rect = noBtn.getBoundingClientRect();
+  const btnW = rect.width;
+  const btnH = rect.height;
+  const pad = 8;
+  const rightmost = Math.max(pad, window.innerWidth - btnW - pad);
+  const bottommost = Math.max(pad, window.innerHeight - btnH - pad);
+  let x = rect.left, y = rect.top;
+  if (x > rightmost) x = rightmost;
+  if (y > bottommost) y = bottommost;
+  if (x < pad) x = pad;
+  if (y < pad) y = pad;
+  noBtn.style.left = Math.round(x) + 'px';
+  noBtn.style.top = Math.round(y) + 'px';
+});
+overlay.style.pointerEvents = 'none';
+const observer = new MutationObserver(()=> {
+  overlay.style.pointerEvents = (overlay.style.display === 'flex') ? 'auto' : 'none';
+});
+observer.observe(overlay, { attributes: true, attributeFilter: ['style'] });
+
+const timerEl = document.getElementById('timerValue');
+const startDate = new Date(2024, 9, 31, 0, 0, 0);
+
+function plural(n, s) { return n + ' ' + s + (n === 1 ? '' : 's'); }
+
+function addMonths(date, months) {
+  const d = new Date(date.getTime());
+  const day = d.getDate();
+  d.setDate(1);
+  d.setMonth(d.getMonth() + months);
+  const daysInTarget = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  d.setDate(Math.min(day, daysInTarget));
+  return d;
+}
+
+function computeElapsed(from, to) {
+  if (to < from) return { years:0, months:0, weeks:0, days:0, hours:0, minutes:0, seconds:0 };
+  let years = 0;
+  let months = 0;
+  let temp = new Date(from.getTime());
+  while (true) {
+    const next = addMonths(temp, 12);
+    if (next <= to) { temp = next; years++; } else break;
+  }
+  while (true) {
+    const next = addMonths(temp, 1);
+    if (next <= to) { temp = next; months++; } else break;
+  }
+  let msRemaining = to - temp;
+  const daysTotal = Math.floor(msRemaining / (24 * 3600 * 1000));
+  msRemaining -= daysTotal * 24 * 3600 * 1000;
+  const weeks = Math.floor(daysTotal / 7);
+  const days = daysTotal % 7;
+  const hours = Math.floor(msRemaining / (3600 * 1000));
+  msRemaining -= hours * 3600 * 1000;
+  const minutes = Math.floor(msRemaining / (60 * 1000));
+  msRemaining -= minutes * 60 * 1000;
+  const seconds = Math.floor(msRemaining / 1000);
+  return { years, months, weeks, days, hours, minutes, seconds };
+}
+
+function formatElapsed(e) {
+  const parts = [];
+  if (e.years) parts.push(plural(e.years, 'year'));
+  if (e.months) parts.push(plural(e.months, 'month'));
+  parts.push(plural(e.weeks, 'week'));
+  parts.push(plural(e.days, 'day'));
+  parts.push(String(e.hours).padStart(2,'0') + 'h');
+  parts.push(String(e.minutes).padStart(2,'0') + 'm');
+  parts.push(String(e.seconds).padStart(2,'0') + 's');
+  return parts.join(' · ');
+}
+
+function updateTimer() {
+  const now = new Date();
+  const e = computeElapsed(startDate, now);
+  timerEl.textContent = formatElapsed(e);
+}
+updateTimer();
+setInterval(updateTimer, 1000);
+
+/* MUSIC button logic (plays raindance.mp3) */
+(function(){
+  const player = document.getElementById('musicPlayer');
+  const toggle = document.getElementById('musicToggle');
+  const icon = document.getElementById('musicIcon');
+
+  function setIconPlaying(playing){
+    if(playing){
+      icon.innerHTML = '<rect x="6" y="5" width="4" height="14" fill="white"/><rect x="14" y="5" width="4" height="14" fill="white"/>';
+      toggle.title = 'Pause';
+      toggle.setAttribute('aria-label', 'Pause music');
+    } else {
+      icon.innerHTML = '<path d="M9 7V15.5C8.6 15.2 8.05 15 7.5 15C6.1 15 5 16.1 5 17.5S6.1 20 7.5 20S10 18.9 10 17.5V9L17 7V13.5C16.6 13.2 16.05 13 15.5 13C14.1 13 13 14.1 13 15.5S14.1 18 15.5 18S18 16.9 18 15.5V5L9 7Z" fill="white"/>';
+      toggle.title = 'Play Raindance';
+      toggle.setAttribute('aria-label', 'Play music');
+    }
+  }
+
+  toggle.addEventListener('click', async (e) => {
+    e.preventDefault();
+    if (!player) return;
+    if (player.paused) {
+      try {
+        await player.play();
+        setIconPlaying(true);
+      } catch (err) {
+        console.warn('Playback failed:', err);
+      }
+    } else {
+      player.pause();
+      setIconPlaying(false);
+    }
+  });
+
+  player.addEventListener('ended', () => {
+    setIconPlaying(false);
+    player.currentTime = 0;
+  });
+
+  player.addEventListener('pause', () => setIconPlaying(false));
+  player.addEventListener('play', () => setIconPlaying(true));
+})();
+
+</script>
+</body>
+</html>

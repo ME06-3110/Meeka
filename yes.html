@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>She said Yes!</title>
+<style>
+  :root{
+    --bg1:#0b0611;
+    --bg2:#3a003f;
+    --accent:#ff9fb8;
+    --soft:#fff3fb;
+  }
+  html,body{height:100%;margin:0}
+  body{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background: radial-gradient(1200px 600px at 10% 10%, rgba(255,158,184,0.06), transparent),
+                linear-gradient(135deg,var(--bg1),var(--bg2));
+    color:var(--soft);
+    font-family:"Comic Sans MS", "Comic Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    overflow:hidden;
+  }
+  .stage{
+    width:min(900px,94vw);
+    max-width:960px;
+    text-align:center;
+    padding:30px;
+    border-radius:16px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+    position:relative;
+  }
+
+  .gif-wrap img{
+    width:min(420px,60vw);
+    height:auto;
+    border-radius:12px;
+    display:block;
+    margin:0 auto 18px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  }
+
+  h1{ margin:0 0 4px; font-size:clamp(20px,3vw,15px); color:var(--accent); letter-spacing:0.6px; }
+  p.lead{ margin:0 0 14px; color:#ffe9f3; font-size:clamp(16px,2.6vw,20px); }
+
+  .big{ font-weight:800; font-size:clamp(36px,8vw,72px); margin-top:8px; color:#fff; text-shadow: 0 8px 30px rgba(66,0,86,0.45); }
+
+  .confetti {
+    pointer-events:none;
+    position:absolute;
+    inset:0;
+    overflow:hidden;
+  }
+  .confetti span{
+    position:absolute;
+    width:10px;height:18px;
+    opacity:0.95;
+    transform-origin:center;
+    will-change:transform, top, left;
+    animation:fall linear infinite;
+  }
+  @keyframes fall{
+    0%{ transform: translateY(-10vh) rotate(0deg); }
+    100%{ transform: translateY(120vh) rotate(720deg); }
+  }
+
+  .cta { margin-top:18px; display:flex; gap:12px; justify-content:center; align-items:center; }
+  .btn {
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.12);
+    color: var(--soft);
+    padding:10px 16px;
+    border-radius:10px;
+    cursor:pointer;
+    backdrop-filter: blur(4px);
+    transition: transform .12s ease, background .12s ease;
+  }
+  .btn:active{ transform: scale(.98) }
+  footer { margin-top:18px; font-size:13px; color:rgba(255,255,255,0.65) }
+
+  /* timer top-right (same style as main page) */
+  #loveTimer {
+    position: fixed;
+    right: 18px;
+    top: 18px;
+    z-index: 12000;
+    background: rgba(0,0,10,0.45);
+    color: #ffd6e0;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 15px;
+    line-height: 1.1;
+    text-align: right;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    backdrop-filter: blur(4px);
+    min-width: 200px;
+  }
+  #loveTimer .label { display:block; font-weight:600; color:#e8d6ff; font-size:12px; opacity:0.95; }
+  #loveTimer .value { display:block; font-size:14px; margin-top:6px; color:#fff; }
+  #loveTimer .sub { display:block; margin-top:6px; font-size:13px; color:#ffdfe9; opacity:0.9; }
+
+  @media (max-width:520px){
+    .gif-wrap img{ width:82vw; }
+    .big{ font-size: clamp(26px,10vw,44px); }
+    #loveTimer { right: 10px; top: 10px; font-size: 13px; min-width: 150px; padding: 8px 10px; }
+  }
+</style>
+</head>
+<body>
+  <div class="stage" role="main" aria-label="Celebration">
+    <div class="gif-wrap">
+      <img src="celebrate.gif" alt="Celebration GIF" />
+    </div>
+
+    <h1>Just as I expected</h1>
+    <div class="big">Yaaay!</div>
+
+    <div class="confetti" id="confetti"></div>
+  </div>
+
+  <div id="loveTimer" aria-hidden="false">
+    <span class="label"> 31st Oct 2024</span>
+    <span id="timerValue" class="value">—</span>
+    <span class="sub">Many more years ahead isA</span>
+  </div>
+
+<script>
+(function makeConfetti(){
+  const colors = ['#ff9fb8','#ffd97a','#7ae3ff','#b6ffb3','#eaa1ff','#ffd6e0'];
+  const container = document.getElementById('confetti');
+  const count = 30;
+  for(let i=0;i<count;i++){
+    const el = document.createElement('span');
+    el.style.background = colors[Math.floor(Math.random()*colors.length)];
+    el.style.left = Math.random()*100 + '%';
+    el.style.top = (Math.random()*-40) + 'vh';
+    el.style.opacity = (0.7 + Math.random()*0.4).toString();
+    el.style.width = (6 + Math.random()*12)+'px';
+    el.style.height = (8 + Math.random()*18)+'px';
+    el.style.borderRadius = (Math.random()>0.6? '2px':'50%');
+    const delay = Math.random()*-10;
+    const dur = 4 + Math.random()*6;
+    el.style.animationDuration = dur + 's';
+    el.style.animationDelay = delay + 's';
+    el.style.left = Math.random()*100 + '%';
+    el.style.transform = 'rotate(' + (Math.random()*360) + 'deg)';
+    container.appendChild(el);
+  }
+})();
+
+/* timer code (same accurate calendar-aware timer as the main page) */
+const timerEl = document.getElementById('timerValue');
+const startDate = new Date(2024, 9, 31, 0, 0, 0); // Oct 31, 2024
+
+function plural(n, s) { return n + ' ' + s + (n === 1 ? '' : 's'); }
+
+function addMonths(date, months) {
+  const d = new Date(date.getTime());
+  const day = d.getDate();
+  d.setDate(1);
+  d.setMonth(d.getMonth() + months);
+  const daysInTarget = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  d.setDate(Math.min(day, daysInTarget));
+  return d;
+}
+
+function computeElapsed(from, to) {
+  if (to < from) return { years:0, months:0, weeks:0, days:0, hours:0, minutes:0, seconds:0 };
+  let years = 0;
+  let months = 0;
+  let temp = new Date(from.getTime());
+  while (true) {
+    const next = addMonths(temp, 12);
+    if (next <= to) { temp = next; years++; } else break;
+  }
+  while (true) {
+    const next = addMonths(temp, 1);
+    if (next <= to) { temp = next; months++; } else break;
+  }
+  let msRemaining = to - temp;
+  const daysTotal = Math.floor(msRemaining / (24 * 3600 * 1000));
+  msRemaining -= daysTotal * 24 * 3600 * 1000;
+  const weeks = Math.floor(daysTotal / 7);
+  const days = daysTotal % 7;
+  const hours = Math.floor(msRemaining / (3600 * 1000));
+  msRemaining -= hours * 3600 * 1000;
+  const minutes = Math.floor(msRemaining / (60 * 1000));
+  msRemaining -= minutes * 60 * 1000;
+  const seconds = Math.floor(msRemaining / 1000);
+  return { years, months, weeks, days, hours, minutes, seconds };
+}
+
+function formatElapsed(e) {
+  const parts = [];
+  if (e.years) parts.push(plural(e.years, 'year'));
+  if (e.months) parts.push(plural(e.months, 'month'));
+  parts.push(plural(e.weeks, 'week'));
+  parts.push(plural(e.days, 'day'));
+  parts.push(String(e.hours).padStart(2,'0') + 'h');
+  parts.push(String(e.minutes).padStart(2,'0') + 'm');
+  parts.push(String(e.seconds).padStart(2,'0') + 's');
+  return parts.join(' · ');
+}
+
+function updateTimer() {
+  const now = new Date();
+  const e = computeElapsed(startDate, now);
+  timerEl.textContent = formatElapsed(e);
+}
+updateTimer();
+setInterval(updateTimer, 1000);
+</script>
+</body>
+</html>
