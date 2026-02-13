@@ -142,6 +142,7 @@ for(let i=0;i<starsCount;i++){
 }
 let frameNumber = 0;
 let opacity = 0;
+const TEXT_SPEED = 2; 
 let secondOpacity = 0;
 let thirdOpacity = 0;
 function drawStars(){
@@ -239,7 +240,6 @@ function drawTextSequence(){
     opacity = Math.min(1, opacity + 0.01);
     if (frameNumber >= 2200) {
       ctx.fillStyle = `rgba(200,230,255,${secondOpacity})`;
-      drawWrappedText("Happy Valentine's Day <3", canvas.width/2, (canvas.height/2 + fontSize + 18), Math.round(fontSize*0.9), lineHeight, maxTextWidth);
       secondOpacity = Math.min(1, secondOpacity + 0.01);
     }
   }
@@ -258,7 +258,7 @@ function draw(){
     showFinalPage();
     return;
   }
-  if (frameNumber < 99999) frameNumber++;
+  if (frameNumber < 99999) frameNumber+= TEXT_SPEED;
   rafId = window.requestAnimationFrame(draw);
 }
 rafId = window.requestAnimationFrame(draw);
